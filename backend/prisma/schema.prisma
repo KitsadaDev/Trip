@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  phone        String?
+  role         String    @default("guest") // guest | admin
+  bookings     Booking[]
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Attraction {
+  id             String          @id @default(uuid())
+  name           String
+  province       String
+  description    String?
+  imageUrl       String?         @map("image_url")
+  accommodations Accommodation[]
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  @@map("attractions")
+}
+
+model Accommodation {
+  id           String     @id @default(uuid())
+  attractionId String     @map("attraction_id")
+  attraction   Attraction @relation(fields: [attractionId], references: [id])
+  name         String
+  address      String?
+  description  String?
+  imageUrl     String?    @map("image_url")
+  facilities   Json?
+  rooms        Room[]
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@map("accommodations")
+}
+
+model Room {
+  id              String        @id @default(uuid())
+  accommodationId String        @map("accommodation_id")
+  accommodation   Accommodation @relation(fields: [accommodationId], references: [id])
+  roomType        String        @map("room_type")
+  pricePerNight   Decimal       @map("price_per_night") @db.Decimal(10, 2)
+  capacity        Int
+  description     String?
+  imageUrl        String?       @map("image_url")
+  status          String        @default("available") // available | maintenance
+  bookings        Booking[]
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  @@map("rooms")
+}
+
+model Booking {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  user           User     @relation(fields: [userId], references: [id])
+  roomId         String   @map("room_id")
+  room           Room     @relation(fields: [roomId], references: [id])
+  checkIn        DateTime @map("check_in")
+  checkOut       DateTime @map("check_out")
+  totalAmount    Decimal  @map("total_amount") @db.Decimal(10, 2)
+  paymentStatus  String   @default("pending") @map("payment_status") // pending | completed | cancelled
+  transactionRef String?  @map("transaction_ref")
+  notes          String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("bookings")
+}
